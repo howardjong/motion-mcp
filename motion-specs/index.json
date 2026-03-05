@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-03-05",
+  "schemas": {
+    "motionSpec": "schemas/motionSpec.schema.json",
+    "collection": "schemas/collection.schema.json",
+    "bindings": "schemas/bindings.schema.json"
+  },
+  "tokens": [
+    "tokens/motion.tokens.json"
+  ],
+  "collections": [
+    "collections/tilt3d.microinteractions.v1.collection.json"
+  ],
+  "specs": [
+    "specs/vanholtz.projectRowTilt3D.v1.motion.json",
+    "specs/tiltRevealEdge.v1.motion.json",
+    "specs/tiltRevealEdgeSpotlight.v1.motion.json",
+    "specs/tiltParallaxPointer.v1.motion.json",
+    "specs/tiltSnapActive.v1.motion.json",
+    "specs/tiltCounterTiltChild.v1.motion.json",
+    "specs/pressFeedback.v1.motion.json",
+    "specs/fadeHover.v1.motion.json"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://www.designtokens.org/tr/drafts/format/",
+  "motion": {
+    "duration": {
+      "short": { "$value": "120ms", "$type": "duration" },
+      "medium": { "$value": "350ms", "$type": "duration" },
+      "long": { "$value": "1000ms", "$type": "duration" },
+      "pointerSmoothing": { "$value": "100ms", "$type": "duration" },
+      "pointerExit": { "$value": "250ms", "$type": "duration" }
+    },
+    "easing": {
+      "standard": {
+        "$value": [0.2, 0.8, 0.2, 1.0],
+        "$type": "cubicBezier"
+      },
+      "softOut": {
+        "$value": [0.075, 0.82, 0.165, 1.0],
+        "$type": "cubicBezier"
+      }
+    },
+    "tilt": {
+      "presets": {
+        "subtle": {
+          "$value": { "baseAngleDeg": 12, "hoverAngleDeg": 6 },
+          "$type": "object",
+          "description": "Gentle tilt for cards and small elements."
+        },
+        "medium": {
+          "$value": { "baseAngleDeg": 20, "hoverAngleDeg": 10 },
+          "$type": "object",
+          "description": "Default tilt for list items. Good starting point."
+        },
+        "dramatic": {
+          "$value": { "baseAngleDeg": 45, "hoverAngleDeg": 35 },
+          "$type": "object",
+          "description": "Vanholtz-style extreme tilt. Use for hero/portfolio lists."
+        }
+      },
+      "counterFactor": {
+        "$value": 0.3,
+        "$type": "number"
+      },
+      "spotlightSiblingOpacity": {
+        "$value": 0.65,
+        "$type": "number"
+      }
+    },
+    "perspective": {
+      "models": {
+        "relativeToTargetWidth": {
+          "$value": { "factor": 2.0, "clampPx": [600, 1600] },
+          "$type": "object",
+          "description": "Responsive perspective: factor * targetWidth, clamped. Adapts to element size."
+        },
+        "vanholtzAbsolute": {
+          "$value": { "valuePx": 806 },
+          "$type": "object",
+          "description": "Fixed perspective extracted from vanholtz.co. Use only for exact replica."
+        }
+      }
+    },
+    "press": {
+      "scale": { "$value": 0.99, "$type": "number" },
+      "translateYPx": { "$value": 1, "$type": "number" }
+    },
+    "fade": {
+      "baseOpacity": { "$value": 0.9, "$type": "number" },
+      "hoverOpacity": { "$value": 1.0, "$type": "number" }
+    }
+  },
+  "$extensions": {
+    "com.mcp.motion": {
+      "version": "1.0.0",
+      "notes": "Shared motion tokens. Easing values are numeric control points [x1, y1, x2, y2] for deterministic parsing. Tilt presets provide named angle pairs to avoid overfitting to a single source."
+    }
+  }
+}

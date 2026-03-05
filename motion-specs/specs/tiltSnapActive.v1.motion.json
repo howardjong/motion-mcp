@@ -1,0 +1,108 @@
+{
+  "id": "primitive.tiltSnapActive",
+  "version": "1.0.0",
+  "kind": "motionSpec",
+  "tags": ["primitive", "3d", "tilt", "touch", "active"],
+  "contract": {
+    "roles": {
+      "root": { "description": "Perspective ancestor.", "required": true },
+      "row": { "description": "Pressable container.", "required": true },
+      "target": { "description": "Element receiving the transform.", "required": true }
+    },
+    "relationships": [
+      "root contains row(s)",
+      "row contains target"
+    ]
+  },
+  "io": {
+    "writes": [
+      { "role": "target", "property": "transform.rotateYDeg", "mode": "override", "priority": 90 },
+      { "role": "target", "property": "transform.scale", "mode": "override", "priority": 90 }
+    ],
+    "reads": [],
+    "dependsOn": ["primitive.tiltRevealEdge"]
+  },
+  "behavior": {
+    "derivationLanguage": "es-expression",
+    "parameters": {
+      "side": { "type": "enum", "default": "right", "enum": ["left", "right"] },
+      "baseAngleDeg": { "type": "number", "default": 20, "min": 0, "max": 75 },
+      "activeAngleDeg": { "type": "number", "default": 10, "min": 0, "max": 75 },
+      "activeScale": { "type": "number", "default": 0.99, "min": 0.9, "max": 1.0 },
+      "durationMs": { "type": "number", "default": 120, "min": 0, "max": 1000 },
+      "easing": { "type": "enum", "default": [0.2, 0.8, 0.2, 1.0] },
+      "gpuHint": { "type": "enum", "default": "translateZ0", "enum": ["none", "translateZ0"] }
+    },
+    "derivations": {
+      "sign": "side == 'left' ? 1 : -1",
+      "transformOrigin": "side == 'left' ? 'left center' : 'right center'"
+    },
+    "style": {
+      "transformOrigin": "right center",
+      "transformStyle": "preserve-3d",
+      "willChange": ["transform"],
+      "gpuHint": "translateZ0",
+      "perspective": {
+        "role": "root",
+        "model": "relativeToTargetWidth",
+        "factor": 2.0,
+        "clampPx": [600, 1600],
+        "origin": { "x": "50%", "y": "50%" }
+      }
+    },
+    "stateMachine": {
+      "defaultState": "idle",
+      "states": {
+        "idle": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": "sign * baseAngleDeg", "scale": 1 },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 120, "easing": [0.2, 0.8, 0.2, 1.0] }
+        },
+        "active": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": "sign * activeAngleDeg", "scale": "activeScale" },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 120, "easing": [0.2, 0.8, 0.2, 1.0] }
+        }
+      },
+      "rules": [
+        { "trigger": { "type": "active", "role": "row" }, "to": "active", "priority": 10 }
+      ]
+    },
+    "deviceRules": [
+      { "when": "(pointer:coarse)", "enableActive": true },
+      { "when": "(pointer:fine)", "enableActive": true }
+    ],
+    "reducedMotion": {
+      "mediaQuery": "(prefers-reduced-motion: reduce)",
+      "policy": "disableTransitionsAndLockIdle",
+      "lockState": "idle"
+    }
+  },
+  "acceptance": {
+    "checks": [
+      {
+        "id": "activeAngle",
+        "probe": { "role": "target", "metric": "transform.rotateYDeg", "method": "computedTransformDecompose" },
+        "assert": { "op": "approx", "value": "sign * activeAngleDeg", "tolerance": 1, "state": "active" }
+      },
+      {
+        "id": "activeScale",
+        "probe": { "role": "target", "metric": "transform.scale", "method": "computedTransformDecompose" },
+        "assert": { "op": "approx", "value": 0.99, "tolerance": 0.01, "state": "active" }
+      },
+      {
+        "id": "durationSnappy",
+        "probe": { "role": "target", "metric": "transitionDuration", "method": "computedStyle" },
+        "assert": { "op": "inRange", "value": null, "min": 100, "max": 140 }
+      }
+    ]
+  }
+}

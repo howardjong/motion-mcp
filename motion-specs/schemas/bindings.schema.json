@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/bindings.schema.json",
+  "title": "Motion Binding Map",
+  "type": "object",
+  "description": "Maps canonical contract roles to CSS selectors or component refs. Every key must correspond to a role declared in the spec's contract.roles.",
+  "additionalProperties": { "type": "string" },
+  "minProperties": 1
+}

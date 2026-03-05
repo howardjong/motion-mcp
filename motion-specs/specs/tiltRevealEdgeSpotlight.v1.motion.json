@@ -1,0 +1,77 @@
+{
+  "id": "primitive.tiltRevealEdgeSpotlight",
+  "version": "1.0.0",
+  "kind": "motionSpec",
+  "tags": ["primitive", "group", "hover", "opacity", "spotlight"],
+  "contract": {
+    "roles": {
+      "list": { "description": "Group container for rows.", "required": true },
+      "row": { "description": "Interactive row item.", "required": true }
+    },
+    "relationships": [
+      "list contains row(s)"
+    ]
+  },
+  "io": {
+    "writes": [
+      { "role": "row", "property": "opacity", "mode": "override", "priority": 30 }
+    ],
+    "reads": []
+  },
+  "behavior": {
+    "derivationLanguage": "es-expression",
+    "parameters": {
+      "siblingOpacity": { "type": "number", "default": 0.65, "min": 0, "max": 1, "description": "Opacity for non-hovered siblings when list is hovered." },
+      "durationMs": { "type": "number", "default": 180, "min": 0, "max": 3000 },
+      "easing": { "type": "enum", "default": [0.2, 0.8, 0.2, 1.0] }
+    },
+    "style": {
+      "transformOrigin": "center center",
+      "transformStyle": "flat",
+      "willChange": ["opacity"],
+      "gpuHint": "none"
+    },
+    "stateMachine": {
+      "defaultState": "idle",
+      "states": {
+        "idle": {
+          "set": {
+            "row": { "opacity": 1 }
+          }
+        },
+        "siblingDeemphasis": {
+          "set": {
+            "row": { "opacity": "siblingOpacity" }
+          },
+          "transition": { "property": "opacity", "durationMs": 180, "easing": [0.2, 0.8, 0.2, 1.0] }
+        }
+      },
+      "rules": [
+        { "trigger": { "type": "groupHover", "role": "list", "media": "(hover:hover) and (pointer:fine)" }, "to": "siblingDeemphasis", "priority": 5 }
+      ]
+    },
+    "deviceRules": [
+      { "when": "(hover:hover) and (pointer:fine)", "enableHover": true },
+      { "when": "(hover:none) or (pointer:coarse)", "enableHover": false }
+    ],
+    "reducedMotion": {
+      "mediaQuery": "(prefers-reduced-motion: reduce)",
+      "policy": "disableTransitionsAndLockIdle",
+      "lockState": "idle"
+    }
+  },
+  "acceptance": {
+    "checks": [
+      {
+        "id": "siblingOpacityDimmed",
+        "probe": { "role": "row", "metric": "opacity", "method": "computedStyle" },
+        "assert": { "op": "approx", "value": 0.65, "tolerance": 0.05, "state": "siblingDeemphasis" }
+      },
+      {
+        "id": "idleFullOpacity",
+        "probe": { "role": "row", "metric": "opacity", "method": "computedStyle" },
+        "assert": { "op": "equals", "value": 1, "state": "idle" }
+      }
+    ]
+  }
+}

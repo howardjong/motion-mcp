@@ -1,0 +1,470 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/motionSpec.schema.json",
+  "title": "MCP Motion Spec",
+  "type": "object",
+  "required": ["id", "version", "kind", "contract", "io", "behavior", "acceptance"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "pattern": "^[a-zA-Z][a-zA-Z0-9.]+$"
+    },
+    "version": { "$ref": "#/$defs/semver" },
+    "kind": { "const": "motionSpec" },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "string", "pattern": "^https?://" },
+        "capturedAt": { "type": "string", "format": "date" },
+        "evidence": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "contract": { "$ref": "#/$defs/contract" },
+    "binding": {
+      "type": "object",
+      "description": "Maps contract roles to CSS selectors for a specific site/component.",
+      "additionalProperties": { "type": "string" }
+    },
+    "io": { "$ref": "#/$defs/ioDef" },
+    "behavior": { "$ref": "#/$defs/behavior" },
+    "acceptance": { "$ref": "#/$defs/acceptance" }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "numericOrExpr": {
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1, "description": "es-expression referencing parameters/derivations." }
+      ]
+    },
+    "cubicBezier": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "prefixItems": [
+        { "type": "number", "minimum": 0, "maximum": 1, "description": "x1 (time): must be in [0, 1]." },
+        { "type": "number", "description": "y1 (value): may exceed [0, 1] for overshoot." },
+        { "type": "number", "minimum": 0, "maximum": 1, "description": "x2 (time): must be in [0, 1]." },
+        { "type": "number", "description": "y2 (value): may exceed [0, 1] for overshoot." }
+      ],
+      "items": false
+    },
+    "easingValue": {
+      "oneOf": [
+        { "$ref": "#/$defs/cubicBezier" },
+        { "type": "string", "enum": ["linear", "ease", "ease-in", "ease-out", "ease-in-out"] }
+      ]
+    },
+    "contract": {
+      "type": "object",
+      "required": ["roles", "relationships"],
+      "additionalProperties": false,
+      "properties": {
+        "roles": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "required": ["description", "required"],
+            "additionalProperties": false,
+            "properties": {
+              "description": { "type": "string" },
+              "required": { "type": "boolean" }
+            }
+          }
+        },
+        "relationships": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        }
+      }
+    },
+    "ioDef": {
+      "type": "object",
+      "required": ["writes"],
+      "additionalProperties": false,
+      "properties": {
+        "writes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["role", "property", "mode", "priority"],
+            "additionalProperties": false,
+            "properties": {
+              "role": { "type": "string" },
+              "property": {
+                "type": "string",
+                "description": "Dot-notation CSS property (e.g., 'transform.rotateYDeg', 'opacity', 'perspective.valuePx')."
+              },
+              "mode": {
+                "type": "string",
+                "enum": ["override", "additive"]
+              },
+              "priority": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Higher priority wins on conflict. Same-priority writes to same role+property are invalid."
+              }
+            }
+          }
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["role", "property"],
+            "additionalProperties": false,
+            "properties": {
+              "role": { "type": "string" },
+              "property": { "type": "string" }
+            }
+          }
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Spec IDs this primitive expects to be active."
+        }
+      }
+    },
+    "parameterDef": {
+      "type": "object",
+      "required": ["type", "default"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["number", "string", "boolean", "enum"]
+        },
+        "default": {},
+        "description": { "type": "string" },
+        "enum": { "type": "array", "items": {} },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "locked": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, this parameter should not be overridden (site-extract locked value)."
+        }
+      }
+    },
+    "transformComponents": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Decomposed transform. Each value is a literal number or an es-expression string.",
+      "properties": {
+        "rotateXDeg": { "$ref": "#/$defs/numericOrExpr" },
+        "rotateYDeg": { "$ref": "#/$defs/numericOrExpr" },
+        "rotateZDeg": { "$ref": "#/$defs/numericOrExpr" },
+        "translateXPx": { "$ref": "#/$defs/numericOrExpr" },
+        "translateYPx": { "$ref": "#/$defs/numericOrExpr" },
+        "translateZPx": { "$ref": "#/$defs/numericOrExpr" },
+        "scale": { "$ref": "#/$defs/numericOrExpr" },
+        "scaleX": { "$ref": "#/$defs/numericOrExpr" },
+        "scaleY": { "$ref": "#/$defs/numericOrExpr" }
+      }
+    },
+    "rolePropertySet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "transform": { "$ref": "#/$defs/transformComponents" },
+        "opacity": { "$ref": "#/$defs/numericOrExpr" }
+      }
+    },
+    "transitionDef": {
+      "type": "object",
+      "required": ["property", "durationMs", "easing"],
+      "additionalProperties": false,
+      "properties": {
+        "property": {
+          "type": "string",
+          "enum": ["transform", "opacity", "transform, opacity", "all"]
+        },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "easing": { "$ref": "#/$defs/easingValue" },
+        "delayMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "interpolationDef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "transform": {
+          "type": "string",
+          "enum": ["cssTransformDecomposition", "linearComponents"],
+          "description": "'cssTransformDecomposition' = browser-native CSS transition interpolation. 'linearComponents' = linearly interpolate each component independently."
+        },
+        "rotate3D": {
+          "type": "string",
+          "enum": ["angleLinear", "quaternionSlerp"],
+          "description": "'angleLinear' = interpolate angles directly (fine for single-axis). 'quaternionSlerp' = spherical linear interpolation (needed for multi-axis rotation)."
+        }
+      }
+    },
+    "triggerDef": {
+      "type": "object",
+      "required": ["type", "role"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["hover", "focusWithin", "focusVisible", "active", "classPresent", "pointerMove", "pointerLeave", "groupHover"]
+        },
+        "role": { "type": "string" },
+        "class": { "type": "string", "description": "For classPresent trigger type." },
+        "media": { "type": "string", "description": "Media query guard." },
+        "throttleMs": { "type": "number", "minimum": 0, "description": "Minimum interval between trigger evaluations (e.g., 16ms for 60fps)." }
+      }
+    },
+    "perspectiveDef": {
+      "type": "object",
+      "required": ["role", "model"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "type": "string", "description": "Contract role that receives the perspective." },
+        "model": {
+          "type": "string",
+          "enum": ["absolutePx", "relativeToTargetWidth"],
+          "description": "'absolutePx' = fixed value. 'relativeToTargetWidth' = factor * targetWidth, clamped."
+        },
+        "valuePx": { "type": "number", "minimum": 1, "description": "Used with absolutePx model." },
+        "factor": { "type": "number", "minimum": 0.1, "description": "Used with relativeToTargetWidth model." },
+        "clampPx": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number" },
+          "description": "[min, max] clamp for computed perspective."
+        },
+        "origin": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "string" },
+            "y": { "type": "string" }
+          }
+        }
+      }
+    },
+    "styleDef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "transformOrigin": { "type": "string" },
+        "transformStyle": {
+          "type": "string",
+          "enum": ["flat", "preserve-3d"]
+        },
+        "willChange": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "gpuHint": {
+          "type": "string",
+          "enum": ["none", "translateZ0"],
+          "description": "'translateZ0' = add translateZ(0) for GPU compositing layer promotion. Separated from motion semantics."
+        },
+        "perspective": { "$ref": "#/$defs/perspectiveDef" }
+      }
+    },
+    "stateDef": {
+      "type": "object",
+      "required": ["set"],
+      "additionalProperties": false,
+      "properties": {
+        "set": {
+          "type": "object",
+          "description": "Per-role property sets. Keys are contract role names.",
+          "additionalProperties": { "$ref": "#/$defs/rolePropertySet" }
+        },
+        "transition": { "$ref": "#/$defs/transitionDef" },
+        "interpolation": { "$ref": "#/$defs/interpolationDef" },
+        "smoothing": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "method": { "type": "string", "enum": ["lerp", "spring"] },
+            "timeConstantMs": { "type": "number", "minimum": 0 }
+          },
+          "required": ["method", "timeConstantMs"]
+        }
+      }
+    },
+    "stateMachineDef": {
+      "type": "object",
+      "required": ["defaultState", "states", "rules"],
+      "additionalProperties": false,
+      "properties": {
+        "defaultState": {
+          "type": "string",
+          "description": "Must reference a key in 'states'. This is the idle/rest state."
+        },
+        "states": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/stateDef" }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["trigger", "to", "priority"],
+            "additionalProperties": false,
+            "properties": {
+              "trigger": { "$ref": "#/$defs/triggerDef" },
+              "to": { "type": "string", "description": "Target state name." },
+              "priority": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Higher priority rules win when multiple triggers are active."
+              }
+            }
+          }
+        }
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "required": ["derivationLanguage", "parameters", "style", "stateMachine", "deviceRules", "reducedMotion"],
+      "additionalProperties": false,
+      "properties": {
+        "derivationLanguage": {
+          "type": "string",
+          "enum": ["es-expression", "jsonlogic"],
+          "description": "'es-expression' = JS-like expression subset (ternary, arithmetic, comparison). No statements. Preferred for LLM agent consumption due to readability and token efficiency. 'jsonlogic' = JSON Logic rules (jsonlogic.com). Preferred when expressions must be evaluated by a non-JS runtime without a parser."
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Typed, constrained motion parameters. Overridable unless locked.",
+          "additionalProperties": { "$ref": "#/$defs/parameterDef" }
+        },
+        "derivations": {
+          "type": "object",
+          "description": "Computed values derived from parameters. Evaluated in declaration order.",
+          "additionalProperties": { "type": "string" }
+        },
+        "style": { "$ref": "#/$defs/styleDef" },
+        "stateMachine": { "$ref": "#/$defs/stateMachineDef" },
+        "deviceRules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["when"],
+            "properties": {
+              "when": { "type": "string" }
+            },
+            "additionalProperties": { "type": "boolean" }
+          },
+          "minItems": 1
+        },
+        "reducedMotion": {
+          "type": "object",
+          "required": ["mediaQuery", "policy", "lockState"],
+          "additionalProperties": false,
+          "properties": {
+            "mediaQuery": { "type": "string", "const": "(prefers-reduced-motion: reduce)" },
+            "policy": {
+              "type": "string",
+              "enum": ["disableTransitionsAndLockIdle", "disablePointerTrackingAndLockIdle", "reduceAmplitude"]
+            },
+            "lockState": {
+              "type": "string",
+              "description": "State name to lock to when reduced motion is active."
+            }
+          }
+        },
+        "responsiveOverrides": {
+          "type": "array",
+          "description": "Breakpoint-specific parameter overrides.",
+          "items": {
+            "type": "object",
+            "required": ["media", "overrides"],
+            "additionalProperties": false,
+            "properties": {
+              "media": { "type": "string" },
+              "overrides": {
+                "type": "object",
+                "description": "Parameter name -> override value pairs."
+              }
+            }
+          }
+        }
+      }
+    },
+    "probeDef": {
+      "type": "object",
+      "required": ["role", "metric", "method"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "type": "string" },
+        "metric": {
+          "type": "string",
+          "enum": [
+            "transform.rotateXDeg", "transform.rotateYDeg", "transform.rotateZDeg",
+            "transform.translateXPx", "transform.translateYPx", "transform.translateZPx",
+            "transform.scale", "transform.scaleX", "transform.scaleY",
+            "opacity", "perspective.valuePx", "transformOrigin", "transitionDuration"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["computedStyle", "computedTransformDecompose", "domAttribute"],
+          "description": "'computedStyle' = getComputedStyle(). 'computedTransformDecompose' = decompose matrix3d into components."
+        }
+      }
+    },
+    "assertDef": {
+      "type": "object",
+      "required": ["op", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": ["equals", "approx", "notEquals", "inRange", "matchesRegex", "changes"]
+        },
+        "value": { "oneOf": [{ "type": "number" }, { "type": "string" }, { "type": "null" }] },
+        "tolerance": { "type": "number" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "regex": { "type": "string" },
+        "state": { "type": "string", "description": "State that must be active for this assertion." }
+      }
+    },
+    "acceptanceCheck": {
+      "type": "object",
+      "required": ["id", "probe", "assert"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "probe": { "$ref": "#/$defs/probeDef" },
+        "assert": { "$ref": "#/$defs/assertDef" }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "required": ["checks"],
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/acceptanceCheck" },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}

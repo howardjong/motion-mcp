@@ -1,0 +1,85 @@
+{
+  "id": "primitive.pressFeedback",
+  "version": "1.0.0",
+  "kind": "motionSpec",
+  "tags": ["primitive", "press", "active", "scale", "nonTilt"],
+  "contract": {
+    "roles": {
+      "row": { "description": "Pressable element.", "required": true },
+      "target": { "description": "Element to transform (often same as row).", "required": true }
+    },
+    "relationships": [
+      "row contains target OR row == target"
+    ]
+  },
+  "io": {
+    "writes": [
+      { "role": "target", "property": "transform.scale", "mode": "additive", "priority": 55 },
+      { "role": "target", "property": "transform.translateYPx", "mode": "additive", "priority": 55 }
+    ],
+    "reads": []
+  },
+  "behavior": {
+    "derivationLanguage": "es-expression",
+    "parameters": {
+      "pressScale": { "type": "number", "default": 0.99, "min": 0.9, "max": 1.0, "description": "Scale factor during press." },
+      "pressTranslateYPx": { "type": "number", "default": 1, "min": -10, "max": 10, "description": "Vertical shift in px during press (positive = down)." },
+      "durationMs": { "type": "number", "default": 120, "min": 0, "max": 1000 },
+      "easing": { "type": "enum", "default": [0.2, 0.8, 0.2, 1.0] }
+    },
+    "style": {
+      "transformOrigin": "center center",
+      "transformStyle": "flat",
+      "willChange": ["transform"],
+      "gpuHint": "translateZ0"
+    },
+    "stateMachine": {
+      "defaultState": "idle",
+      "states": {
+        "idle": {
+          "set": {
+            "target": {
+              "transform": { "scale": 1, "translateYPx": 0 },
+              "opacity": 1
+            }
+          }
+        },
+        "active": {
+          "set": {
+            "target": {
+              "transform": { "scale": "pressScale", "translateYPx": "pressTranslateYPx" },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 120, "easing": [0.2, 0.8, 0.2, 1.0] }
+        }
+      },
+      "rules": [
+        { "trigger": { "type": "active", "role": "row" }, "to": "active", "priority": 10 }
+      ]
+    },
+    "deviceRules": [
+      { "when": "(pointer:coarse)", "enableActive": true },
+      { "when": "(pointer:fine)", "enableActive": true }
+    ],
+    "reducedMotion": {
+      "mediaQuery": "(prefers-reduced-motion: reduce)",
+      "policy": "disableTransitionsAndLockIdle",
+      "lockState": "idle"
+    }
+  },
+  "acceptance": {
+    "checks": [
+      {
+        "id": "activeScale",
+        "probe": { "role": "target", "metric": "transform.scale", "method": "computedTransformDecompose" },
+        "assert": { "op": "approx", "value": 0.99, "tolerance": 0.01, "state": "active" }
+      },
+      {
+        "id": "activeTranslateY",
+        "probe": { "role": "target", "metric": "transform.translateYPx", "method": "computedTransformDecompose" },
+        "assert": { "op": "inRange", "value": null, "min": -10, "max": 10, "state": "active" }
+      }
+    ]
+  }
+}

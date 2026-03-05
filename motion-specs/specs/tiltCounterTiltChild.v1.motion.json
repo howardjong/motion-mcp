@@ -1,0 +1,91 @@
+{
+  "id": "primitive.tiltCounterTiltChild",
+  "version": "1.0.0",
+  "kind": "motionSpec",
+  "tags": ["primitive", "3d", "tilt", "readability", "counterTilt"],
+  "contract": {
+    "roles": {
+      "row": { "description": "Interactive container.", "required": true },
+      "target": { "description": "Tilting container element.", "required": true },
+      "child": { "description": "Child element that counter-tilts to reduce perspective distortion.", "required": true }
+    },
+    "relationships": [
+      "row contains target",
+      "target contains child"
+    ]
+  },
+  "io": {
+    "writes": [
+      { "role": "child", "property": "transform.rotateYDeg", "mode": "override", "priority": 60 }
+    ],
+    "reads": [
+      { "role": "target", "property": "transform.rotateYDeg" }
+    ],
+    "dependsOn": ["primitive.tiltRevealEdge"]
+  },
+  "behavior": {
+    "derivationLanguage": "es-expression",
+    "parameters": {
+      "counterFactor": { "type": "number", "default": 0.3, "min": 0, "max": 1, "description": "Fraction of parent tilt to counter-rotate. 0.3 = 30% correction." },
+      "durationMs": { "type": "number", "default": 350, "min": 0, "max": 3000 },
+      "easing": { "type": "enum", "default": [0.2, 0.8, 0.2, 1.0] }
+    },
+    "derivations": {
+      "childRotateYDeg": "-1 * counterFactor * __read.target.transform.rotateYDeg"
+    },
+    "style": {
+      "transformOrigin": "center center",
+      "transformStyle": "preserve-3d",
+      "willChange": ["transform"],
+      "gpuHint": "translateZ0"
+    },
+    "stateMachine": {
+      "defaultState": "idle",
+      "states": {
+        "idle": {
+          "set": {
+            "child": {
+              "transform": { "rotateYDeg": "childRotateYDeg" }
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 350, "easing": [0.2, 0.8, 0.2, 1.0] }
+        },
+        "sync": {
+          "set": {
+            "child": {
+              "transform": { "rotateYDeg": "childRotateYDeg" }
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 350, "easing": [0.2, 0.8, 0.2, 1.0] }
+        }
+      },
+      "rules": [
+        { "trigger": { "type": "hover", "role": "row", "media": "(hover:hover) and (pointer:fine)" }, "to": "sync", "priority": 10 },
+        { "trigger": { "type": "focusWithin", "role": "row" }, "to": "sync", "priority": 9 }
+      ]
+    },
+    "deviceRules": [
+      { "when": "(hover:hover) and (pointer:fine)", "enableHover": true },
+      { "when": "(hover:none) or (pointer:coarse)", "enableHover": false }
+    ],
+    "reducedMotion": {
+      "mediaQuery": "(prefers-reduced-motion: reduce)",
+      "policy": "disableTransitionsAndLockIdle",
+      "lockState": "idle"
+    }
+  },
+  "acceptance": {
+    "checks": [
+      {
+        "id": "childOpposesTarget",
+        "probe": { "role": "child", "metric": "transform.rotateYDeg", "method": "computedTransformDecompose" },
+        "assert": { "op": "inRange", "value": null, "min": -90, "max": 90, "state": "sync" }
+      },
+      {
+        "id": "childUpdatesOnHover",
+        "probe": { "role": "child", "metric": "transform.rotateYDeg", "method": "computedTransformDecompose" },
+        "assert": { "op": "changes", "value": "true", "state": "sync" }
+      }
+    ]
+  }
+}

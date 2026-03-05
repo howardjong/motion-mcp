@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/collection.schema.json",
+  "title": "MCP Motion Collection",
+  "type": "object",
+  "required": ["collectionId", "version", "specs", "compositionOrder", "conflictResolution"],
+  "additionalProperties": false,
+  "properties": {
+    "collectionId": { "type": "string", "minLength": 3 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "description": { "type": "string" },
+    "basedOn": { "type": "string" },
+    "sharedTokensRef": { "type": "string", "description": "Path to shared tokens file." },
+    "specs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "path", "tags"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "path": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+        }
+      }
+    },
+    "compositionOrder": {
+      "type": "array",
+      "description": "Declares how specs layer when composed on the same DOM structure.",
+      "items": {
+        "type": "object",
+        "required": ["layer", "specId", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "layer": { "type": "integer", "minimum": 1, "description": "Lower = applied first. Same layer = must not conflict on same role+property." },
+          "specId": { "type": "string" },
+          "role": { "type": "string", "description": "Semantic role in composition (e.g., 'base-tilt', 'pointer-override')." },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "conflictResolution": {
+      "type": "object",
+      "required": ["policy", "sameProperty", "transformMerge"],
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "type": "string",
+          "enum": ["higherPriorityWins", "errorOnConflict", "requireExplicitBlend"]
+        },
+        "sameProperty": { "type": "string" },
+        "transformMerge": { "type": "string" }
+      }
+    }
+  }
+}

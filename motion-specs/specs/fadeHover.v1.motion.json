@@ -1,0 +1,87 @@
+{
+  "id": "primitive.fadeHover",
+  "version": "1.0.0",
+  "kind": "motionSpec",
+  "tags": ["primitive", "opacity", "hover", "focus", "nonTilt"],
+  "contract": {
+    "roles": {
+      "row": { "description": "Interactive container.", "required": true },
+      "target": { "description": "Element whose opacity changes.", "required": true },
+      "trigger": { "description": "Optional focusable element.", "required": false }
+    },
+    "relationships": [
+      "row contains target"
+    ]
+  },
+  "io": {
+    "writes": [
+      { "role": "target", "property": "opacity", "mode": "override", "priority": 25 }
+    ],
+    "reads": []
+  },
+  "behavior": {
+    "derivationLanguage": "es-expression",
+    "parameters": {
+      "baseOpacity": { "type": "number", "default": 0.9, "min": 0, "max": 1, "description": "Opacity at rest." },
+      "hoverOpacity": { "type": "number", "default": 1.0, "min": 0, "max": 1, "description": "Opacity on hover/focus." },
+      "durationMs": { "type": "number", "default": 180, "min": 0, "max": 2000 },
+      "easing": { "type": "enum", "default": [0.2, 0.8, 0.2, 1.0] }
+    },
+    "style": {
+      "transformOrigin": "center center",
+      "transformStyle": "flat",
+      "willChange": ["opacity"],
+      "gpuHint": "none"
+    },
+    "stateMachine": {
+      "defaultState": "idle",
+      "states": {
+        "idle": {
+          "set": {
+            "target": { "opacity": "baseOpacity" }
+          }
+        },
+        "hover": {
+          "set": {
+            "target": { "opacity": "hoverOpacity" }
+          },
+          "transition": { "property": "opacity", "durationMs": 180, "easing": [0.2, 0.8, 0.2, 1.0] }
+        },
+        "focus": {
+          "set": {
+            "target": { "opacity": "hoverOpacity" }
+          },
+          "transition": { "property": "opacity", "durationMs": 180, "easing": [0.2, 0.8, 0.2, 1.0] }
+        }
+      },
+      "rules": [
+        { "trigger": { "type": "hover", "role": "row", "media": "(hover:hover) and (pointer:fine)" }, "to": "hover", "priority": 10 },
+        { "trigger": { "type": "focusWithin", "role": "row" }, "to": "focus", "priority": 9 },
+        { "trigger": { "type": "focusVisible", "role": "trigger" }, "to": "focus", "priority": 8 }
+      ]
+    },
+    "deviceRules": [
+      { "when": "(hover:hover) and (pointer:fine)", "enableHover": true },
+      { "when": "(hover:none) or (pointer:coarse)", "enableHover": false }
+    ],
+    "reducedMotion": {
+      "mediaQuery": "(prefers-reduced-motion: reduce)",
+      "policy": "disableTransitionsAndLockIdle",
+      "lockState": "idle"
+    }
+  },
+  "acceptance": {
+    "checks": [
+      {
+        "id": "opacityIdle",
+        "probe": { "role": "target", "metric": "opacity", "method": "computedStyle" },
+        "assert": { "op": "approx", "value": 0.9, "tolerance": 0.05, "state": "idle" }
+      },
+      {
+        "id": "opacityHover",
+        "probe": { "role": "target", "metric": "opacity", "method": "computedStyle" },
+        "assert": { "op": "approx", "value": 1.0, "tolerance": 0.05, "state": "hover" }
+      }
+    ]
+  }
+}

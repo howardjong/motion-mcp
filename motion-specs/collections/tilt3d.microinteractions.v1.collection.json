@@ -1,0 +1,98 @@
+{
+  "collectionId": "microinteractions.core",
+  "version": "1.0.0",
+  "description": "Composable interaction primitives + one site extract. Primitive defaults use moderate values to avoid overfitting to any single source site. Presets in tokens provide named configurations.",
+  "basedOn": "site.vanholtz.projectRowTilt3D",
+  "sharedTokensRef": "tokens/motion.tokens.json",
+  "specs": [
+    {
+      "id": "site.vanholtz.projectRowTilt3D",
+      "path": "specs/vanholtz.projectRowTilt3D.v1.motion.json",
+      "tags": ["siteExtract", "3d", "tilt", "hover", "list", "vanholtz"]
+    },
+    {
+      "id": "primitive.tiltRevealEdge",
+      "path": "specs/tiltRevealEdge.v1.motion.json",
+      "tags": ["primitive", "3d", "tilt", "hover", "focus"]
+    },
+    {
+      "id": "primitive.tiltRevealEdgeSpotlight",
+      "path": "specs/tiltRevealEdgeSpotlight.v1.motion.json",
+      "tags": ["primitive", "group", "hover", "opacity", "spotlight"]
+    },
+    {
+      "id": "primitive.tiltParallaxPointer",
+      "path": "specs/tiltParallaxPointer.v1.motion.json",
+      "tags": ["primitive", "3d", "tilt", "pointer", "continuous"]
+    },
+    {
+      "id": "primitive.tiltSnapActive",
+      "path": "specs/tiltSnapActive.v1.motion.json",
+      "tags": ["primitive", "3d", "tilt", "touch", "active"]
+    },
+    {
+      "id": "primitive.tiltCounterTiltChild",
+      "path": "specs/tiltCounterTiltChild.v1.motion.json",
+      "tags": ["primitive", "3d", "tilt", "readability", "counterTilt"]
+    },
+    {
+      "id": "primitive.pressFeedback",
+      "path": "specs/pressFeedback.v1.motion.json",
+      "tags": ["primitive", "press", "active", "scale", "nonTilt"]
+    },
+    {
+      "id": "primitive.fadeHover",
+      "path": "specs/fadeHover.v1.motion.json",
+      "tags": ["primitive", "opacity", "hover", "focus", "nonTilt"]
+    }
+  ],
+  "compositionOrder": [
+    {
+      "layer": 1,
+      "specId": "primitive.tiltRevealEdge",
+      "role": "base-tilt",
+      "notes": "Foundation layer. Establishes idle and hover tilt angles on target."
+    },
+    {
+      "layer": 1,
+      "specId": "primitive.fadeHover",
+      "role": "opacity-hover",
+      "notes": "Independent property (opacity on target). No transform conflict at this layer."
+    },
+    {
+      "layer": 1,
+      "specId": "primitive.tiltRevealEdgeSpotlight",
+      "role": "sibling-dimming",
+      "notes": "Independent property (opacity on row siblings). No conflict with target transforms."
+    },
+    {
+      "layer": 1,
+      "specId": "primitive.tiltCounterTiltChild",
+      "role": "child-correction",
+      "notes": "Writes to child role only. Reads target.rotateYDeg via io.reads dependency."
+    },
+    {
+      "layer": 2,
+      "specId": "primitive.tiltParallaxPointer",
+      "role": "pointer-override",
+      "notes": "During pointer tracking, overrides hover transform with continuous angle. Higher io.priority (80) than base tilt (50)."
+    },
+    {
+      "layer": 2,
+      "specId": "primitive.pressFeedback",
+      "role": "press-additive",
+      "notes": "Additive scale + translateY on press. Blends with existing transform via io.mode=additive."
+    },
+    {
+      "layer": 3,
+      "specId": "primitive.tiltSnapActive",
+      "role": "active-override",
+      "notes": "During press/active on tilt elements, overrides transform with snap angle. Highest io.priority (90)."
+    }
+  ],
+  "conflictResolution": {
+    "policy": "higherPriorityWins",
+    "sameProperty": "Resolved by io.writes.priority. Higher priority wins. Same-priority writes to same role+property at same layer are invalid.",
+    "transformMerge": "Override mode: higher priority replaces. Additive mode: values combine (e.g., pressFeedback scale multiplies with existing scale)."
+  }
+}

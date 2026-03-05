@@ -1,0 +1,116 @@
+{
+  "id": "primitive.tiltParallaxPointer",
+  "version": "1.0.0",
+  "kind": "motionSpec",
+  "tags": ["primitive", "3d", "tilt", "pointer", "continuous"],
+  "contract": {
+    "roles": {
+      "root": { "description": "Perspective ancestor.", "required": true },
+      "row": { "description": "Pointer tracking region.", "required": true },
+      "target": { "description": "Element receiving the continuous transform.", "required": true }
+    },
+    "relationships": [
+      "root contains row(s)",
+      "row contains target"
+    ]
+  },
+  "io": {
+    "writes": [
+      { "role": "target", "property": "transform.rotateYDeg", "mode": "override", "priority": 80 },
+      { "role": "root", "property": "perspective.valuePx", "mode": "override", "priority": 40 }
+    ],
+    "reads": [],
+    "dependsOn": ["primitive.tiltRevealEdge"]
+  },
+  "behavior": {
+    "derivationLanguage": "es-expression",
+    "parameters": {
+      "side": { "type": "enum", "default": "right", "enum": ["left", "right"] },
+      "centerAngleDeg": { "type": "number", "default": 15, "min": 0, "max": 75, "description": "Neutral tilt angle when pointer is centered." },
+      "rangeDeg": { "type": "number", "default": 12, "min": 1, "max": 40, "description": "Total angular range the pointer can modulate." },
+      "smoothingMs": { "type": "number", "default": 100, "min": 0, "max": 1000 },
+      "pointerExitDurationMs": { "type": "number", "default": 250, "min": 0, "max": 2000 },
+      "easing": { "type": "enum", "default": [0.2, 0.8, 0.2, 1.0] },
+      "perspectiveModel": { "type": "enum", "default": "relativeToTargetWidth", "enum": ["absolutePx", "relativeToTargetWidth"] },
+      "perspectiveFactor": { "type": "number", "default": 2.2, "min": 0.5, "max": 6.0 },
+      "perspectiveClampPx": { "type": "enum", "default": [600, 1600] }
+    },
+    "derivations": {
+      "sign": "side == 'left' ? 1 : -1",
+      "transformOrigin": "side == 'left' ? 'left center' : 'right center'",
+      "nx": "(pointerX - rowCenterX) / (rowWidth / 2)",
+      "angle": "sign * (centerAngleDeg + clamp(nx, -1, 1) * rangeDeg / 2)"
+    },
+    "style": {
+      "transformOrigin": "right center",
+      "transformStyle": "preserve-3d",
+      "willChange": ["transform"],
+      "gpuHint": "translateZ0",
+      "perspective": {
+        "role": "root",
+        "model": "relativeToTargetWidth",
+        "factor": 2.2,
+        "clampPx": [600, 1600],
+        "origin": { "x": "50%", "y": "50%" }
+      }
+    },
+    "stateMachine": {
+      "defaultState": "idle",
+      "states": {
+        "idle": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": "sign * centerAngleDeg", "scale": 1 },
+              "opacity": 1
+            }
+          }
+        },
+        "pointerTracking": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": "angle", "scale": 1 },
+              "opacity": 1
+            }
+          },
+          "smoothing": { "method": "lerp", "timeConstantMs": 100 }
+        },
+        "pointerExit": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": "sign * centerAngleDeg", "scale": 1 },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 250, "easing": [0.2, 0.8, 0.2, 1.0] }
+        }
+      },
+      "rules": [
+        { "trigger": { "type": "pointerMove", "role": "row", "media": "(hover:hover) and (pointer:fine)", "throttleMs": 16 }, "to": "pointerTracking", "priority": 10 },
+        { "trigger": { "type": "pointerLeave", "role": "row", "media": "(hover:hover) and (pointer:fine)" }, "to": "pointerExit", "priority": 9 }
+      ]
+    },
+    "deviceRules": [
+      { "when": "(hover:hover) and (pointer:fine)", "enableHover": false, "enablePointerTracking": true },
+      { "when": "(hover:none) or (pointer:coarse)", "enableHover": false, "enablePointerTracking": false }
+    ],
+    "reducedMotion": {
+      "mediaQuery": "(prefers-reduced-motion: reduce)",
+      "policy": "disablePointerTrackingAndLockIdle",
+      "lockState": "idle"
+    }
+  },
+  "acceptance": {
+    "checks": [
+      {
+        "id": "angleWithinBounds",
+        "probe": { "role": "target", "metric": "transform.rotateYDeg", "method": "computedTransformDecompose" },
+        "assert": { "op": "inRange", "value": null, "min": -75, "max": 75, "state": "pointerTracking" }
+      },
+      {
+        "id": "pointerChangesTransform",
+        "probe": { "role": "target", "metric": "transform.rotateYDeg", "method": "computedTransformDecompose" },
+        "assert": { "op": "changes", "value": "monotonic", "state": "pointerTracking" }
+      }
+    ]
+  }
+}

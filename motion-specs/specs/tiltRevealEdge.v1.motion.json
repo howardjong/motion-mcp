@@ -1,0 +1,137 @@
+{
+  "id": "primitive.tiltRevealEdge",
+  "version": "1.0.0",
+  "kind": "motionSpec",
+  "tags": ["primitive", "3d", "tilt", "hover", "focus"],
+  "contract": {
+    "roles": {
+      "root": { "description": "Ancestor applying perspective.", "required": true },
+      "row": { "description": "Interactive container (hover/focus-within).", "required": true },
+      "target": { "description": "Element receiving the 3D transform.", "required": true },
+      "trigger": { "description": "Focusable element within row (e.g., link/button).", "required": false }
+    },
+    "relationships": [
+      "root contains row(s)",
+      "row contains target",
+      "row may contain trigger"
+    ]
+  },
+  "io": {
+    "writes": [
+      { "role": "root", "property": "perspective.valuePx", "mode": "override", "priority": 40 },
+      { "role": "target", "property": "transform.rotateYDeg", "mode": "override", "priority": 50 },
+      { "role": "target", "property": "transform.scale", "mode": "override", "priority": 50 },
+      { "role": "target", "property": "transformOrigin", "mode": "override", "priority": 50 }
+    ],
+    "reads": []
+  },
+  "behavior": {
+    "derivationLanguage": "es-expression",
+    "parameters": {
+      "side": { "type": "enum", "default": "right", "enum": ["left", "right"] },
+      "baseAngleDeg": { "type": "number", "default": 20, "min": 0, "max": 75, "description": "Tilt angle at rest. Default is moderate (20); vanholtz uses 45." },
+      "hoverAngleDeg": { "type": "number", "default": 10, "min": 0, "max": 75, "description": "Tilt angle on hover. Must be <= baseAngleDeg for reveal effect." },
+      "durationMs": { "type": "number", "default": 350, "min": 0, "max": 3000 },
+      "easing": { "type": "enum", "default": [0.2, 0.8, 0.2, 1.0] },
+      "perspectiveModel": { "type": "enum", "default": "relativeToTargetWidth", "enum": ["absolutePx", "relativeToTargetWidth"] },
+      "perspectiveValuePx": { "type": "number", "default": 900, "min": 1, "description": "Used when perspectiveModel is absolutePx." },
+      "perspectiveFactor": { "type": "number", "default": 2.0, "min": 0.5, "max": 6.0, "description": "Used when perspectiveModel is relativeToTargetWidth. perspective = factor * targetWidth." },
+      "perspectiveClampPx": { "type": "enum", "default": [600, 1600], "description": "[min, max] clamp for relative perspective." },
+      "gpuHint": { "type": "enum", "default": "translateZ0", "enum": ["none", "translateZ0"] }
+    },
+    "derivations": {
+      "sign": "side == 'left' ? 1 : -1",
+      "transformOrigin": "side == 'left' ? 'left center' : 'right center'"
+    },
+    "style": {
+      "transformOrigin": "right center",
+      "transformStyle": "preserve-3d",
+      "willChange": ["transform"],
+      "gpuHint": "translateZ0",
+      "perspective": {
+        "role": "root",
+        "model": "relativeToTargetWidth",
+        "factor": 2.0,
+        "clampPx": [600, 1600],
+        "origin": { "x": "50%", "y": "70%" }
+      }
+    },
+    "stateMachine": {
+      "defaultState": "idle",
+      "states": {
+        "idle": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": "sign * baseAngleDeg", "scale": 1 },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 350, "easing": [0.2, 0.8, 0.2, 1.0] },
+          "interpolation": { "transform": "linearComponents", "rotate3D": "angleLinear" }
+        },
+        "hover": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": "sign * hoverAngleDeg", "scale": 1 },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 350, "easing": [0.2, 0.8, 0.2, 1.0] },
+          "interpolation": { "transform": "linearComponents", "rotate3D": "angleLinear" }
+        },
+        "focus": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": "sign * hoverAngleDeg", "scale": 1 },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 350, "easing": [0.2, 0.8, 0.2, 1.0] }
+        }
+      },
+      "rules": [
+        { "trigger": { "type": "hover", "role": "row", "media": "(hover:hover) and (pointer:fine)" }, "to": "hover", "priority": 10 },
+        { "trigger": { "type": "focusWithin", "role": "row" }, "to": "focus", "priority": 9 },
+        { "trigger": { "type": "focusVisible", "role": "trigger" }, "to": "focus", "priority": 8 }
+      ]
+    },
+    "deviceRules": [
+      { "when": "(hover:hover) and (pointer:fine)", "enableHover": true },
+      { "when": "(hover:none) or (pointer:coarse)", "enableHover": false }
+    ],
+    "reducedMotion": {
+      "mediaQuery": "(prefers-reduced-motion: reduce)",
+      "policy": "disableTransitionsAndLockIdle",
+      "lockState": "idle"
+    }
+  },
+  "acceptance": {
+    "checks": [
+      {
+        "id": "hasPerspective",
+        "probe": { "role": "root", "metric": "perspective.valuePx", "method": "computedStyle" },
+        "assert": { "op": "notEquals", "value": 0, "state": "idle" }
+      },
+      {
+        "id": "originMatchesSide",
+        "probe": { "role": "target", "metric": "transformOrigin", "method": "computedStyle" },
+        "assert": { "op": "matchesRegex", "value": null, "regex": "(left|right)\\s+center", "state": "idle" }
+      },
+      {
+        "id": "idleAngle",
+        "probe": { "role": "target", "metric": "transform.rotateYDeg", "method": "computedTransformDecompose" },
+        "assert": { "op": "approx", "value": "sign * baseAngleDeg", "tolerance": 1, "state": "idle" }
+      },
+      {
+        "id": "hoverAngle",
+        "probe": { "role": "target", "metric": "transform.rotateYDeg", "method": "computedTransformDecompose" },
+        "assert": { "op": "approx", "value": "sign * hoverAngleDeg", "tolerance": 1, "state": "hover" }
+      },
+      {
+        "id": "reducedMotionDisables",
+        "probe": { "role": "target", "metric": "transitionDuration", "method": "computedStyle" },
+        "assert": { "op": "equals", "value": "0s" }
+      }
+    ]
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "id": "site.vanholtz.projectRowTilt3D",
+  "version": "1.0.0",
+  "kind": "motionSpec",
+  "tags": ["siteExtract", "3d", "tilt", "hover", "list", "vanholtz"],
+  "source": {
+    "url": "https://vanholtz.co/",
+    "capturedAt": "2026-03-04",
+    "evidence": [
+      "computedStyle .projectContainer: base matrix3d -> rotateY(-45deg)",
+      "computedStyle .projectContainer: hover matrix3d -> rotateY(-35deg)",
+      "CSS: transform-origin right center; easing cubic-bezier(.075,.82,.165,1); duration 1s",
+      "Perspective: 806px on .stagePerspective.parallaxPerspective.perspective-origin-tt-bb"
+    ]
+  },
+  "contract": {
+    "roles": {
+      "perspectiveRoot": { "description": "Ancestor that applies perspective for 3D depth.", "required": true },
+      "list": { "description": "Container holding interactive rows.", "required": true },
+      "row": { "description": "One interactive list item that is hovered/focused.", "required": true },
+      "target": { "description": "Element that receives the 3D transform.", "required": true },
+      "trigger": { "description": "Anchor link within row (focus target).", "required": false }
+    },
+    "relationships": [
+      "perspectiveRoot contains list",
+      "list contains row(s)",
+      "row contains target",
+      "row may contain trigger"
+    ]
+  },
+  "binding": {
+    "perspectiveRoot": ".stagePerspective.parallaxPerspective.perspective-origin-tt-bb",
+    "list": "ul.projects",
+    "row": "li.projectsLi",
+    "target": ".projectContainer",
+    "trigger": "a[href^='/work/']"
+  },
+  "io": {
+    "writes": [
+      { "role": "perspectiveRoot", "property": "perspective.valuePx", "mode": "override", "priority": 90 },
+      { "role": "target", "property": "transform.rotateYDeg", "mode": "override", "priority": 70 },
+      { "role": "target", "property": "transform.scale", "mode": "override", "priority": 70 },
+      { "role": "target", "property": "transformOrigin", "mode": "override", "priority": 70 }
+    ],
+    "reads": []
+  },
+  "behavior": {
+    "derivationLanguage": "es-expression",
+    "parameters": {
+      "perspectivePx": { "type": "number", "default": 806, "min": 1, "locked": true },
+      "transformOrigin": { "type": "string", "default": "right center", "locked": true },
+      "baseRotateYDeg": { "type": "number", "default": -45, "locked": true },
+      "hoverRotateYDeg": { "type": "number", "default": -35, "locked": true },
+      "durationMs": { "type": "number", "default": 1000, "min": 0, "locked": true },
+      "easing": { "type": "enum", "default": [0.075, 0.82, 0.165, 1.0], "locked": true },
+      "gpuHint": { "type": "enum", "default": "translateZ0", "enum": ["none", "translateZ0"] }
+    },
+    "style": {
+      "transformOrigin": "right center",
+      "transformStyle": "preserve-3d",
+      "willChange": ["transform"],
+      "gpuHint": "translateZ0",
+      "perspective": {
+        "role": "perspectiveRoot",
+        "model": "absolutePx",
+        "valuePx": 806,
+        "origin": { "x": "50%", "y": "70%" }
+      }
+    },
+    "stateMachine": {
+      "defaultState": "idle",
+      "states": {
+        "idle": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": -45, "scale": 1 },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 1000, "easing": [0.075, 0.82, 0.165, 1.0] },
+          "interpolation": { "transform": "cssTransformDecomposition", "rotate3D": "angleLinear" }
+        },
+        "hover": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": -35, "scale": 1 },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 1000, "easing": [0.075, 0.82, 0.165, 1.0] },
+          "interpolation": { "transform": "cssTransformDecomposition", "rotate3D": "angleLinear" }
+        },
+        "focus": {
+          "set": {
+            "target": {
+              "transform": { "rotateYDeg": -35, "scale": 1 },
+              "opacity": 1
+            }
+          },
+          "transition": { "property": "transform", "durationMs": 1000, "easing": [0.075, 0.82, 0.165, 1.0] }
+        }
+      },
+      "rules": [
+        { "trigger": { "type": "hover", "role": "row", "media": "(hover:hover) and (pointer:fine)" }, "to": "hover", "priority": 10 },
+        { "trigger": { "type": "classPresent", "role": "row", "class": "isHovered" }, "to": "hover", "priority": 9 },
+        { "trigger": { "type": "focusWithin", "role": "row" }, "to": "focus", "priority": 8 },
+        { "trigger": { "type": "focusVisible", "role": "trigger" }, "to": "focus", "priority": 7 }
+      ]
+    },
+    "deviceRules": [
+      { "when": "(hover:hover) and (pointer:fine)", "enableHover": true },
+      { "when": "(hover:none) or (pointer:coarse)", "enableHover": false }
+    ],
+    "reducedMotion": {
+      "mediaQuery": "(prefers-reduced-motion: reduce)",
+      "policy": "disableTransitionsAndLockIdle",
+      "lockState": "idle"
+    },
+    "responsiveOverrides": [
+      {
+        "media": "(min-width: 768px)",
+        "overrides": { "durationMs": 1000 }
+      }
+    ]
+  },
+  "acceptance": {
+    "checks": [
+      {
+        "id": "perspective806px",
+        "probe": { "role": "perspectiveRoot", "metric": "perspective.valuePx", "method": "computedStyle" },
+        "assert": { "op": "equals", "value": 806, "state": "idle" }
+      },
+      {
+        "id": "originRightCenter",
+        "probe": { "role": "target", "metric": "transformOrigin", "method": "computedStyle" },
+        "assert": { "op": "matchesRegex", "value": null, "regex": "right\\s+center", "state": "idle" }
+      },
+      {
+        "id": "idleRotateY",
+        "probe": { "role": "target", "metric": "transform.rotateYDeg", "method": "computedTransformDecompose" },
+        "assert": { "op": "approx", "value": -45, "tolerance": 1, "state": "idle" }
+      },
+      {
+        "id": "hoverRotateY",
+        "probe": { "role": "target", "metric": "transform.rotateYDeg", "method": "computedTransformDecompose" },
+        "assert": { "op": "approx", "value": -35, "tolerance": 1, "state": "hover" }
+      },
+      {
+        "id": "reducedMotionDisables",
+        "probe": { "role": "target", "metric": "transitionDuration", "method": "computedStyle" },
+        "assert": { "op": "equals", "value": "0s", "state": "idle" }
+      }
+    ]
+  }
+}
