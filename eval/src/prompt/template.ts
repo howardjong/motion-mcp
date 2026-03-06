@@ -3,6 +3,10 @@ import type { MotionSpec } from '../types.ts';
 export function buildPrompt(spec: MotionSpec): string {
   const specJson = JSON.stringify(spec, null, 2);
 
+  const sourceHint = spec.source?.url
+    ? `\n## Source Reference\n\nThis spec was extracted from ${spec.source.url}. Your generated HTML should visually approximate that site's design — use similarly sized typography, layout proportions, and spacing. The animation must feel like a faithful, recognizable reproduction of the source, not a generic demo.\n`
+    : '';
+
   return `You are an expert front-end developer. Given the following motion spec JSON, generate a single self-contained HTML file that implements the described animation.
 
 ## Motion Spec
@@ -10,6 +14,7 @@ export function buildPrompt(spec: MotionSpec): string {
 \`\`\`json
 ${specJson}
 \`\`\`
+${sourceHint}
 
 ## Requirements
 
@@ -30,8 +35,11 @@ ${specJson}
 11. **Visual style:**
     - Dark background: \`#1a1a1a\`
     - Light text: \`#f0f0f0\`
-    - Target elements should be at least 300px wide with visible content (use placeholder text or styled boxes).
-    - Add subtle borders or background colors so transforms are visually apparent.
+    - Target elements should be at least 300px wide with visible content.
+    - Make the demo visually compelling so the animation effect is dramatic and clearly visible.
+    - Use bold, large typography (e.g. 4-8vw headings) so 3D transforms and transitions are visually striking.
+    - If the spec has \`source.url\`, approximate the visual style of that site (typography scale, layout, spacing) to make the demo look like a faithful reproduction.
+    - For list/row specs, use full-width rows with prominent text — not small cards.
 12. **For \`:active\` states:** Use CSS \`:active\` pseudo-class or mousedown/mouseup events to trigger the active state.
 
 ## Important Notes

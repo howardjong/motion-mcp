@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "eval:smoke": "tsx src/cli.ts --specs=primitive.fadeHover --k=1",
-    "eval": "tsx src/cli.ts --specs=all --k=3"
+    "eval": "tsx src/cli.ts --specs=all --k=3",
+    "preview": "tsx src/preview/cli.ts"
   },
   "dependencies": {
     "dotenv": "^16.4.0",
